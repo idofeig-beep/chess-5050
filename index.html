@@ -1022,14 +1022,14 @@ const EV_IC={
 };
 const EVENTS=[
  {id:'crown',n:'Coronation',c:'#d9a521',d:'The piece you moved becomes a queen.'},
- {id:'bolt',n:'Lightning',c:'#3d8fe0',d:'A random piece is struck down.'},
+ {id:'bolt',n:'Lightning',c:'#3d8fe0',d:'A random piece, yours or theirs, is struck down.'},
  {id:'turn',n:'Turncoat',c:'#e2702b',d:'A random piece switches sides.'},
  {id:'revive',n:'Revival',c:'#3fa35b',d:'A captured piece comes back to the board.'},
  {id:'twin',n:'Twin King',c:'#c9a227',d:'The piece you moved becomes a second king. You are only out when every king is gone.'},
  {id:'crater',n:'Crater',c:'#8a6c4f',d:'A square caves in for good, taking whatever stood on it. Pieces can pass over the hole but never stop on it.'},
  {id:'purple',n:'Purple',c:'#9b4dff',d:'The piece you moved turns purple. If it captures a piece of its own kind, yours or theirs, you win.'},
  {id:'swap',n:'Swap',c:'#1fa896',d:'The piece you moved swaps places with a random enemy piece.'},
- {id:'tele',n:'Teleport',c:'#6670e8',d:'The piece you moved jumps to a random empty square.'}
+ {id:'tele',n:'Teleport',c:'#6670e8',d:'A random piece, yours or theirs, jumps to a random empty square.'}
 ];
 const EVB=Object.fromEntries(EVENTS.map(e=>[e.id,e]));
 const PN=['','pawn','knight','bishop','rook','queen','king'];
@@ -1061,7 +1061,8 @@ function evCands(id,to,R){
   else if(id==='crater'){for(const q of shuffle(ALLSQ.filter(q=>!b[q]||nk(q)),R))L.push(()=>{const v=b[q];b[q]=W;pu[q]=0;return {sq:[q],t:v?`${SQN(q)} caved in and took ${CN(v)}'s ${PN[v&7]} with it`:`${SQN(q)} caved in. Pieces can pass over it but never stop there`,kill:!!v}})}
   else if(id==='purple'){if(pc(to)&&(p&7)!==6&&!(pu[to]&1))L.push(()=>{pu[to]|=1;return {sq:[to],t:`${CN(p)}'s ${PN[p&7]} turned purple. Capture a ${PN[p&7]} with it to win`}})}
   else if(id==='swap'){if(pc(to)&&(p&7)!==6)for(const q of shuffle(ALLSQ.filter(q=>nk(q)&&(b[q]>>3)!==(p>>3)&&pawnOk(p,q)&&pawnOk(b[q],to)),R))L.push(()=>{const v=b[q],u=pu[q];b[q]=p;pu[q]=pu[to];b[to]=v;pu[to]=u;return {sq:[to,q],t:`${CN(p)}'s ${PN[p&7]} swapped places with ${CN(v)}'s ${PN[v&7]}`}})}
-  else if(id==='tele'){if(pc(to))for(const q of shuffle(ALLSQ.filter(q=>!b[q]&&pawnOk(p,q)),R))L.push(()=>{b[q]=p;pu[q]=pu[to];b[to]=0;pu[to]=0;return {sq:[to,q],t:`${CN(p)}'s ${PN[p&7]} teleported to ${SQN(q)}`}})}
+  else if(id==='tele'){for(const f of shuffle(ALLSQ.filter(nk),R)){const v=b[f];const ds=ALLSQ.filter(q=>!b[q]&&pawnOk(v,q));if(!ds.length)continue;const q=ds[R()*ds.length|0];
+    L.push(()=>{b[q]=v;pu[q]=pu[f];b[f]=0;pu[f]=0;return {sq:[f,q],t:`${CN(v)}'s ${PN[v&7]} teleported from ${SQN(f)} to ${SQN(q)}`}})}}
   return L;
 }
 function rollEvent(to){

@@ -1379,7 +1379,8 @@ boardEl.addEventListener('pointerdown',e=>{
   if(G.view!==G.moves.length){G.view=G.moves.length;sel=-1;render(true);renderPanel();return}
   const pos=parseFen(G.hist[G.view].fen);const pc=pos[i];const uc=userColor();
   const myTurn=userCanMove();const preMode=!myTurn&&(G.mode==='bot'||G.mode==='online')&&S.premove&&!G.result;
-  if(sel>=0&&sel!==i&&!(pc&&colorOf(pc)===uc)){
+  const ownCap=sel>=0&&sel!==i&&myTurn&&G.legal.some(m=>fromOf(m)===sel&&toOf(m)===i);
+  if(sel>=0&&sel!==i&&(ownCap||!(pc&&colorOf(pc)===uc))){
     if(myTurn){if(!tryUserMove(sel,i)){sel=-1;render(false)}return}
     if(preMode){premove={from:sel,to:i};sel=-1;render(false);return}
   }

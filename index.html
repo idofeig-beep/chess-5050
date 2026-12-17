@@ -703,12 +703,16 @@ class Board{
     this.initTT();this.killers.fill(0);this.hist.fill(0);
     const leg=this.legal();if(!leg.length)return null;
     this.nodes=0;this.deadline=Date.now()+(o.time||1000);
-    if(o.blunder&&Math.random()<o.blunder){const m=leg[Math.random()*leg.length|0];return {move:m,score:0,depth:0}}
     if(o.full){
-      let best=null,bs=-INF;
-      this.deadline=Date.now()+60000;
-      for(const m of leg){this.make(m);let s;try{s=-this.search(o.depth-1,-INF,INF,1,false)}catch(e){s=0}this.unmake();
-        const ns=s+(Math.random()*2-1)*(o.noise||0);if(ns>bs){bs=ns;best=m}}
+      this.deadline=Date.now()+60000;const sc=[];let top=-INF;
+      for(const m of leg){this.make(m);let s;try{s=-this.search(o.depth-1,-INF,INF,1,false)}catch(e){s=0}this.unmake();sc.push(s);if(s>top)top=s}
+      // a mate in one or winning a big piece is never missed; slips are human-sized: a playable but weaker move
+      if(o.blunder&&top<MATE-1000&&Math.random()<o.blunder){
+        const ok=[];for(let i=0;i<leg.length;i++)if(sc[i]<top-30&&sc[i]>=top-(o.slip||220))ok.push(i);
+        if(ok.length){const i=ok[Math.random()*ok.length|0];return {move:leg[i],score:sc[i],depth:o.depth}}
+      }
+      let best=leg[0],bs=-INF;
+      for(let i=0;i<leg.length;i++){const s=sc[i];const ns=s>MATE-1000?s+1e6:s+(Math.random()*2-1)*(o.noise||0);if(ns>bs){bs=ns;best=leg[i]}}
       return {move:best,score:bs,depth:o.depth};
     }
     let best=leg[0],score=0,d=0;
@@ -766,12 +770,12 @@ $('nFirst').innerHTML=IC.first;$('nPrev').innerHTML=IC.prev;$('nNext').innerHTML
 
 /* ---------- data ---------- */
 const BOTS=[
- {name:'Pip',elo:250,pc:'P',bg:'#7fb04f',bio:'I just learned how the horse moves. Be nice!',opt:{full:1,depth:1,noise:260,blunder:.25},delay:900},
- {name:'Nora',elo:600,pc:'N',bg:'#e2a23a',bio:'I play every Sunday with my grandpa.',opt:{full:1,depth:2,noise:130,blunder:.1},delay:1000},
- {name:'Grimm',elo:1000,pc:'R',bg:'#7a6fd6',bio:'I never resign. Never.',opt:{full:1,depth:2,noise:45,blunder:.035},delay:1000,book:1},
- {name:'Vera',elo:1450,pc:'B',bg:'#d15a52',bio:'Club player. Watch out for forks.',opt:{full:1,depth:3,noise:18},delay:900,book:1},
- {name:'Atlas',elo:1900,pc:'Q',bg:'#3b88cf',bio:'Calculated. Patient. Precise.',opt:{time:700,depth:7},delay:600,book:1},
- {name:'Maximus',elo:2450,pc:'K',bg:'#2a2826',bio:"I've seen this position before. Many times.",opt:{time:1800},delay:250,book:1}
+ {name:'Pip',elo:250,pc:'P',bg:'#7fb04f',bio:'I just learned how the horse moves. Be nice!',opt:{full:1,depth:2,noise:70,blunder:.22,slip:350},delay:900},
+ {name:'Nora',elo:600,pc:'N',bg:'#e2a23a',bio:'I play every Sunday with my grandpa.',opt:{full:1,depth:2,noise:30,blunder:.12,slip:200},delay:1000},
+ {name:'Grimm',elo:1000,pc:'R',bg:'#7a6fd6',bio:'I never resign. Never.',opt:{full:1,depth:3,noise:14,blunder:.06,slip:120},delay:1000,book:1},
+ {name:'Vera',elo:1450,pc:'B',bg:'#d15a52',bio:'Club player. Watch out for forks.',opt:{time:450,depth:4},delay:900,book:1},
+ {name:'Atlas',elo:1900,pc:'Q',bg:'#3b88cf',bio:'Calculated. Patient. Precise.',opt:{time:900,depth:7},delay:600,book:1},
+ {name:'Maximus',elo:2450,pc:'K',bg:'#2a2826',bio:"I've seen this position before. Many times.",opt:{time:2000},delay:250,book:1}
 ];
 const TCS=[{id:'none',l:'No timer',t:0,i:0},{id:'1',l:'1 min',t:60,i:0},{id:'3+2',l:'3 | 2',t:180,i:2},{id:'5',l:'5 min',t:300,i:0},{id:'10',l:'10 min',t:600,i:0},{id:'30',l:'30 min',t:1800,i:0}];
 const LINES={
